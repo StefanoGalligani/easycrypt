@@ -22,11 +22,11 @@
  *)
 
 (* -------------------------------------------------------------------- *)
-require import AllCore List Binomial.
+require import AllCore List Binomial Xreal.
 require import Ring StdRing StdOrder StdBigop Discrete.
 require import RealFun RealSeq RealSeries RealFLub.
 (*---*) import IterOp Bigint Bigreal Bigreal.BRA.
-(*---*) import IntOrder RealOrder RField.
+(*---*) import IntOrder RealOrder RField IntDiv.
 require import Finite FinType.
 
 pragma +implicits.
@@ -41,22 +41,6 @@ type 'a distr = 'a Pervasive.distr.
 
 op mass ['a] : 'a distr -> 'a -> real.
 
-axiom mu_mass ['a] (d : 'a distr) (E : 'a -> bool):
-  mu d E = sum (fun x => if E x then mass d x else 0%r).
-
-abbrev mu1 (d:'a distr) x = mu d (pred1 x).
-
-lemma massE ['a] (d : 'a distr) x : mass d x = mu1 d x.
-proof.
-rewrite mu_mass (@sumE_fin _ [x]) ?big_seq1 //=.
-by move=> y @/pred1; case: (y = x).
-qed.
-
-lemma muE ['a] (d : 'a distr) (E : 'a -> bool):
-  mu d E = sum (fun x => if E x then mu1 d x else 0%r).
-proof. by rewrite mu_mass; apply eq_sum => x /=; rewrite massE. qed.
-
-(* -------------------------------------------------------------------- *)
 op mk : ('a -> real) -> 'a distr.
 
 inductive isdistr (m : 'a -> real) =
@@ -83,6 +67,48 @@ axiom distrW (P : 'a distr -> bool):
 
 axiom massK (m : 'a -> real): isdistr m => mass (mk m) = m.
 
+lemma ge0_mass (d : 'a distr) x : 0%r <= mass d x.
+proof.
+  pose P := (fun (d : 'a distr) => 0%r <= mass d x).
+  have -> //: P d => 0%r <= mass d x by rewrite /P.
+  apply distrW.
+  move => m hm; rewrite /P.
+  by rewrite massK // ge0_isdistr //.
+qed.
+
+(* ----------------------------------------------------------------------- *)
+
+op Ep ['a] (d : 'a distr) (f : 'a -> xreal) =
+  xsum (fun x => (mass d x)%xr * f x).
+
+lemma ge0_Ep (d : 'a distr) f : 0%xr <= Ep d f by apply xsum_ge0.
+
+(* ----------------------------------------------------------------------- *)
+
+axiom mu_Ep ['a] (d : 'a distr) (E : 'a -> bool):
+  mu d E = to_real (Ep d (fun x => (E x)%xr)).
+
+lemma ge0_mu ['a] (d : 'a distr) (E : 'a -> bool) : 0%r <= mu d E.
+proof.
+  rewrite mu_Ep -(@to_pos_pos (Ep d (fun (x : 'a) => (E x)%xr))); first by apply ge0_Ep.
+  apply to_realP.
+qed.
+
+hint exact : ge0_mu.
+
+abbrev mu1 (d:'a distr) x = mu d (pred1 x).
+
+lemma ge0_mu1 ['a] (d : 'a distr) (x : 'a) : 0%r <= mu1 d x by trivial.
+
+hint exact : ge0_mu1.
+
+    
+lemma massE ['a] (d : 'a distr) x : mass d x = mu1 d x.
+proof.
+  rewrite mu_Ep /Ep (@xsum_fin [x]) //; move => a /=; first by case (a = x).
+  by move => ha; rewrite ha /=; apply ge0_mass.
+qed.
+
 lemma muK (m : 'a -> real) x : isdistr m => mu1 (mk m) x = m x. 
 proof. by move=> dis_m; rewrite -massE massK. qed.
 
@@ -96,13 +122,6 @@ lemma mkK (d : 'a distr): mk (mu1 d) = d.
 proof. 
 by elim/distrW: d => m dm /=; congr; apply/fun_ext => x; rewrite muK.
 qed.
-
-lemma ge0_mu1 ['a] (d : 'a distr) (x : 'a) : 0%r <= mu1 d x.
-proof. 
-by elim/distrW: d => m dm; rewrite muK //; apply ge0_isdistr.
-qed.
-
-hint exact : ge0_mu1.
 
 lemma le1_mu1_fin ['a] (d : 'a distr) (s : 'a list) :
   uniq s => big predT (mu1 d) s <= 1%r.
@@ -125,11 +144,6 @@ apply: le1; rewrite map_inj_in_uniq //.
 by move=> x y _ _; apply: inj_g.
 qed.
 
-lemma ge0_mu (d : 'a distr) p : 0%r <= mu d p.
-proof. by rewrite muE; apply/ge0_sum=> x /=; case: (p x). qed.
-
-hint exact : ge0_mu.
-
 lemma summable_mu1 ['a] (d : 'a distr) : summable (mu1 d).
 proof.
 exists 1%r=> s eq_s; rewrite (@eq_bigr _ _ (mu1 d)) => /=.
@@ -149,6 +163,25 @@ proof.
 move=> dF; apply (summableM_bound 1%r); 1,3: smt().
 by apply: summable_mu1.
 qed.
+
+lemma mu_mass ['a] (d : 'a distr) (E : 'a -> bool):
+  mu d E = sum (fun x => if E x then mass d x else 0%r).
+proof.
+  rewrite mu_Ep /Ep xsum_fin_sum.
+    apply xsum_neq_oo.
+    split; first by rewrite /is_real /to_pos => x /=; by case (mass d x  * b2r (E x) < 0%r).
+    rewrite summable_real_pos /to_real.
+    apply (@eq_summable (fun (x : 'a) => mu1 d x * b2r (E x)));
+      first by move => x /=; rewrite massE.
+    apply summable_mu1_wght;
+      first by move => x; case (E x) => hE; rewrite hE.
+  simplify; apply eq_sum => x /=.
+  by case (E x) => hE; rewrite to_pos_pos /= // ge0_mass.
+qed.
+
+lemma muE ['a] (d : 'a distr) (E : 'a -> bool):
+  mu d E = sum (fun x => if E x then mu1 d x else 0%r).
+proof. by rewrite mu_mass; apply eq_sum => x /=; rewrite massE. qed.
 
 lemma le1_mu (d : 'a distr) p : mu d p <= 1%r.
 proof.
@@ -191,6 +224,7 @@ suff /eq_big_perm ->: perm_eq t (filter (mem s') s).
 apply/uniq_perm_eq; rewrite ?filter_uniq // => x.
 by rewrite !mem_filter andbC.
 qed.
+
 
 (* -------------------------------------------------------------------- *)
 abbrev weight (d:'a distr): real = mu d predT.
@@ -498,7 +532,7 @@ rewrite mu_mem_uniq //.
 apply (ltr_le_trans (big predT (fun (x : 'a) => eps) L));
   last by apply ler_sum_seq.
 rewrite sumr_const count_predT intmulr.
-apply (ltr_le_trans (eps * (ceil (inv eps) + 1)%r)); last smt().
+apply (ltr_le_trans (eps * (ceil (inv eps) + 1)%r)); last apply ler_wpmul2l; smt().
 apply (ltr_le_trans (eps * ((inv eps) + 1%r))); first smt().
 by rewrite ler_pmul2l //; smt(ceil_ge).
 qed.
@@ -660,8 +694,6 @@ rewrite /p_max.
 have ->: (mu1 dnull<:'a>) = fun _ => 0%r by smt(dnull1E).
 exact flub_const.
 qed.
-
-
 
 (* -------------------------------------------------------------------- *)
 theory MRat.
@@ -1720,7 +1752,6 @@ lemma finite_dcond (d : 'a distr) (p : 'a -> bool) :
   is_finite (support d) => is_finite (support (dcond d p)).
 proof. by apply finite_leq => x /dcond_supp. qed.
 
-
 lemma dcondZ (d: 'a distr) (P: 'a -> bool) :
   mu d P = 0%r <=> dcond d P = dnull.
 proof.
@@ -1745,7 +1776,7 @@ lemma marginal_sampling (d : 'a distr) (f : 'a -> 'b) :
   d = dlet (dmap d f) (fun b => dcond d (fun a => f a = b)).
 proof.
 apply eq_distr => a; rewrite dlet1E /=.
-rewrite (@sumE_fin _ [f a]) ?big_seq1 //=; 1: smt(dcond1E).
+rewrite (@sumE_fin _ [f a]) ?big_seq1 //=; first by move => x; rewrite (dcond1E) /=; smt().
 rewrite dcond1E dmap1E /(\o) /pred1 -/(pred1 a) /=.
 case (a \in d) => [a_d|]; 2: smt(ge0_mu).
 suff : mu d (fun (a0 : 'a) => f a0 = f a) > 0%r; smt(mu_sub).
@@ -2266,7 +2297,7 @@ apply (ler_trans (mu1 d x + mu (djoin ds) (fun (xs : 'a list) => x \in xs))).
 - (* FIXME: smt(mu_bounded) should be enough? *)
   apply ler_add; apply ler_pimulr; smt(mu_bounded). 
 rewrite fromintD mulrDl /=; apply ler_add; first by apply bound_ds.
-by apply IHds => /#.
+  apply IHds; move => d0 y hd; apply bound_ds; smt().
 qed.
 
 lemma djoinmap_dlet (d1 : 'a -> 'b distr) (d2: 'a -> 'b -> 'c distr) xs : 
@@ -2570,7 +2601,7 @@ apply: eq_distr=> y; rewrite dscalar1E.
 - rewrite divr_ge0 ?ge0_weight /=; have := ge0_weight (df x).
   case/ler_eqVlt => [<-//|nz_dfx].
   by rewrite ler_pdivr_mulr // mulVf // gtr_eqF.
-pose c := _ / _; rewrite dmap1E /(\o) {1}/pred1.
+pose c := weight (dfun df) / weight (df x); rewrite dmap1E /(\o) {1}/pred1.
 pose p x' y' := x <> x' \/ y = y'.
 rewrite -(@mu_eq _ (fun f => forall x, p x (f x))).
 - move=> f @/p /=; apply: eq_iff; split; first by move/(_ x) => /= <-.
@@ -2841,14 +2872,11 @@ rewrite big_seq lim_sum // &(leC_lim_from 0) /=.
 qed.
 
 (* -------------------------------------------------------------------- *)
-op E ['a] (d : 'a distr) (f : 'a -> real) =
-  sum (fun x => f x * mu1 d x).
-
-op Ec ['a] (d : 'a distr) (f : 'a -> real) (p : 'a -> bool) =
-  E d (fun x => if p x then f x else 0%r) / mu d p.
+(*op Ec ['a] (d : 'a distr) (f : 'a -> xreal) (p : 'a -> bool) =
+  Ep d (fun x => if p x then f x else 0%xr) / (mu d p)%xr.*)
 
 (* -------------------------------------------------------------------- *)
-pred hasE (d : 'a distr) (f : 'a -> real) =
+(* pred hasE (d : 'a distr) (f : 'a -> real) =
   summable (fun x => f x * mu1 d x).
 
 (* -------------------------------------------------------------------- *)
@@ -2886,10 +2914,10 @@ rewrite /hasE => Edf.
 apply (@summable_le (fun x => inv (mu d p) * (f x * mu1 d x))) => [|x /=].
 - exact/summableZ.
 - by rewrite dcond1E; case: (p x)=> /#.
-qed.
+qed. *)
 
 (* -------------------------------------------------------------------- *)
-lemma eq_expL ['a] (d1 d2 : 'a distr) f : d1 = d2 => E d1 f = E d2 f.
+(* lemma eq_expL ['a] (d1 d2 : 'a distr) f : d1 = d2 => E d1 f = E d2 f.
 proof. by move=> ->. qed.
 
 (* -------------------------------------------------------------------- *)
@@ -3447,3 +3475,4 @@ have /= J := Jensen_fin d f (fun x => - g x) d_fin d_ll g_concave.
 rewrite -ler_opp2; apply (@ler_trans _ _ _ J).
 by rewrite -mulN1r -expZ lerr_eq &(eq_exp) => x x_d @/(\o) /=; rewrite mulN1r.
 qed.
+*)

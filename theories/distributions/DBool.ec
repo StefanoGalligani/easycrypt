@@ -1,11 +1,11 @@
 (* -------------------------------------------------------------------- *)
-require import AllCore List Distr Ring Number.
+require import AllCore List Distr Xreal Ring Number.
 require import StdRing StdOrder StdBigop RealSeq RealSeries.
 require (*--*) Bigop Bigalg.
 (*---*) import RField RealOrder Bigreal.BRA.
 
 (* -------------------------------------------------------------------- *)
-clone include Distr.MFinite with
+clone include MFinite with
   type t            <- bool,
   op Support.enum <- [true; false],
   op Support.card <- 2
@@ -26,51 +26,56 @@ proof. by case b1; case b2=> //=; rewrite 2!dbool1E. qed.
 
 (* -------------------------------------------------------------------- *)
 theory Biased.
+
 op clamp (p : real) = maxr 0%r (minr 1%r p).
 
 lemma clamp_ge0 p : 0%r <= clamp p by move=> /#.
 lemma clamp_le1 p : clamp p <= 1%r by move=> /#.
 
-lemma clamp_id (p : real) : 0%r <= p <= 1%r => clamp p = p.
+lemma clamp_id p : 0%r <= p <= 1%r => clamp p = p.
 proof. by move=> /#. qed.
 
-op mbiased (p : real) =
+op mbiased p =
   fun b => if b then clamp p else 1%r - clamp p.
 
-lemma ge0_mbiased (p : real) :
+lemma ge0_mbiased p :
   forall b, 0%r <= mbiased p b.
 proof. by move=> /#. qed.
 
 lemma isdistr_mbiased p : isdistr (mbiased p).
 proof.
-apply/(isdistr_finP [true; false])=> //.
+apply/(@isdistr_finP [true; false])=> //.
   by case. by apply/ge0_mbiased.
 by rewrite 2!big_cons big_nil => @/predT /= /#.
 qed.
 
-op dbiased (p : real) = Distr.mk (mbiased p).
+op dbiased p = mk (mbiased p).
 
-lemma dbiased1E (p : real) (b : bool) :
+lemma dbiased1E p (b : bool) :
   mu1 (dbiased p) b =
    if b then clamp p else 1%r - clamp p.
 proof. by rewrite muK  // isdistr_mbiased. qed.
 
-lemma dbiasedE (p : real) (E : bool -> bool) :
+lemma dbiasedE p (E : bool -> bool) :
   mu (dbiased p) E =
       (if E true  then       clamp p else 0%r)
     + (if E false then 1%r - clamp p else 0%r).
-proof. by rewrite muE sum_bool /= !dbiased1E. qed.
+proof.
+  by rewrite muE sum_bool /= !muK ?isdistr_mbiased.
+qed.
 
-lemma supp_dbiased (p : real) b :
+lemma supp_dbiased p b :
   0%r < p < 1%r => b \in (dbiased p).
 proof.
 case=> gt0_p lt1_p; rewrite /support dbiased1E /#.
 qed.
 
-lemma dbiased_ll (p : real) : is_lossless (dbiased p).
-proof. by rewrite /is_lossless dbiasedE /predT /= addrCA. qed.
+lemma dbiased_ll p : is_lossless (dbiased p).
+proof.
+  by rewrite /is_lossless dbiasedE /predT /= addrCA.
+qed.
 
-lemma dbiased_fu (p : real) :
+lemma dbiased_fu p :
   0%r < p < 1%r => is_full (dbiased p).
 proof.
 by move=> ??;rewrite supp_dbiased.
@@ -96,7 +101,7 @@ lemma marginal_sampling_pred (d : 'a distr) (p : 'a -> bool) :
   d = dlet (dbiased (mu d p)) 
            (fun b => if b then (dcond d p) else (dcond d (predC p))).
 proof.
-move => d_ll; rewrite -dmap_pred // {1}(marginal_sampling d p).
+move => d_ll; rewrite -dmap_pred // {1}(@marginal_sampling d p).
 by congr; apply fun_ext => -[|] /=; congr => /#.
 qed.
 
@@ -133,6 +138,7 @@ proof. by move=> ?;rewrite supp_dbiased. qed.
 end FixedBiased.
 
 (* -------------------------------------------------------------------- *)
+
 import Biased Bigreal.
 
 abstract theory MUniFinFunBiased.
@@ -153,17 +159,17 @@ lemma dbfunE (c : real) (pT pF : t -> bool) :
   * (1%r - c) ^ (count pF FinT.enum).
 proof.
 move=> rgc h; pose Q x b := (pT x => b) /\ (pF x => !b).
-rewrite -(mu_eq _ (fun f => forall x, Q x (f x))) /= 1:/#.
+rewrite -(@mu_eq _ (fun f => forall x, Q x (f x))) /= 1:/#.
 rewrite dfunE (@BRM.bigID _ _ pT) !predTI /=.
-rewrite -(BRM.eq_bigr _ (fun _ => clamp c)).
-- move=> x @/Q /= ^pTx -> /=; rewrite -(mu_eq _ (pred1 true)).
+rewrite -(@BRM.eq_bigr _ (fun _ => clamp c)).
+- move=> x @/Q /= ^pTx -> /=; rewrite -(@mu_eq _ (pred1 true)).
   - by case=> //=; case: (pF x) (h x). - by rewrite dbiased1E.
 rewrite mulr_const_cond clamp_id //; congr; rewrite (@BRM.bigID _ _ pF).
-rewrite  -(BRM.eq_bigr _ (fun _ => 1%r - clamp c)).
-- move=> x [_] @/Q /= ^pFx -> /=; rewrite -(mu_eq _ (pred1 false)).
+rewrite  -(@BRM.eq_bigr _ (fun _ => 1%r - clamp c)).
+- move=> x [_] @/Q /= ^pFx -> /=; rewrite -(@mu_eq _ (pred1 false)).
   - by case=> //=; case: (pT x) (h x). - by rewrite dbiased1E.
-rewrite mulr_const_cond clamp_id // -(BRM.eq_bigr _ (fun _ => 1%r)).
-- move=> x /= @/predC [pTNx pFNx]; rewrite -(mu_eq _ predT).
+rewrite mulr_const_cond clamp_id // -(@BRM.eq_bigr _ (fun _ => 1%r)).
+- move=> x /= @/predC [pTNx pFNx]; rewrite -(@mu_eq _ predT).
   - by move=> b @/predT @/Q; rewrite pTNx pFNx.
   by rewrite dbiased_ll.
 rewrite mulr_const_cond expr1z mulr1; congr; apply: eq_count.
@@ -197,9 +203,10 @@ move=> [h0c hc1] hl; have /ler_trans:
 + apply/ler_pmul; try by apply expr_ge0=> //#.
   + by rewrite &(ler_wiexpn2l) 1://# size_undup size_ge0.
   + by rewrite &(ler_wiexpn2l) 1://# size_undup size_ge0.
-apply; rewrite -(dbfunE_mem_uniq _ (undup _)) // ?undup_uniq.
+apply; rewrite -(@dbfunE_mem_uniq _ (undup _)) // ?undup_uniq.
 + by move=> x; rewrite !mem_undup hl.
 + by apply mu_le => /= f _; smt (mem_undup).
 qed.
 
 end MUniFinFunBiased.
+

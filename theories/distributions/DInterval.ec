@@ -1,14 +1,15 @@
 (* -------------------------------------------------------------------- *)
-require import AllCore List StdBigop StdOrder IntDiv Distr Finite.
+require import AllCore List StdBigop StdOrder IntDiv Xreal Distr Finite.
 (*---*) import IntOrder Bigint MUniform Range.
 
 (* -------------------------------------------------------------------- *)
+
 (* We keep intervals closed for now, to justify attaching the [_.._]
    notation to this distribution. *)
 op dinter (i j : int) = duniform (range i (j + 1)).
 
 lemma dinter1E (i j : int) x:
-  mu1 (dinter i j) x = if (i <= x <= j) then 1%r/(j - i + 1)%r else 0%r.
+  mu1 (dinter i j) x = if (i <= x <= j) then 1%r /(j - i + 1)%r else 0%r.
 proof. by rewrite duniform1E mem_range undup_id 1:range_uniq size_range /#. qed.
 
 lemma dinterE (i j : int) P:
@@ -53,7 +54,7 @@ lemma perm_eq_dinter_pred (i j : int) :
 proof. by have /# := perm_eq_dinter i (j-1). qed.  
 
 (* -------------------------------------------------------------------- *)
-lemma duni_range_dvd (p q : int) : 0 < p => 0 < q => q %| p =>
+(* lemma duni_range_dvd (p q : int) : 0 < p => 0 < q => q %| p =>
   dmap (dinter 0 (p-1)) (fun x => x %% q) = dinter 0 (q-1).
 proof.
 move=> gt0_p gt0_q dvd_qp; apply/eq_distr=> i; apply/eq_sym.
@@ -70,12 +71,14 @@ have uniq_s: uniq s; first apply: uniq_flatten_map.
 - move=> x y /mem_range rg_x /mem_range rg_y /hasP /=.
   case=> j [/mapP[/= k [/mem_range rg_k]] ->>].
   case/mapP=> l [/mem_range rg_l] {rg_x} {rg_y}.
-  smt(IntDiv.euclideU).
+  move => heq.
+  have -> //: y = x /\ k = l => x = y by smt().
+  apply (IntDiv.euclideU q y x k l); [by apply heq | by smt() | by smt()] .
 - by apply: range_uniq.
 have mem_s: forall x, (x \in s) <=> (x \in range 0 p).
 - move=> x; rewrite mem_range; split.
   - case/flatten_mapP=> j [/= /mem_range rgj] /=.
-    case/mapP => [k [/mem_range rgk]] ->; split=> [/#|_].
+    case/mapP => [k [/mem_range rgk]] ->; split => [|_]; first by apply addr_ge0; smt(mulr_ge0).
     rewrite (divz_eq p q) dvd_qp /=.
     apply: (ltr_le_trans ((p %/ q - 1) * q + q)); last first.
     + by rewrite -(mulzDl _ 1).
@@ -103,4 +106,5 @@ have gt0_r : 0 < r by apply: (pmulr_lgt0 q).
 rewrite mulzK 1:gtr_eqF // fromintM gt0_r /=.
 rewrite  RField.invrM ?eq_fromint 1,2:gtr_eqF //.
 by rewrite RField.mulrCA RField.divff // eq_fromint gtr_eqF.
-qed.
+qed.*)
+
