@@ -113,9 +113,9 @@ hint solve 1 concave_incr :
   concave_incrD concave_incrMr concave_incrMl.
 
 lemma concave_incr_cxr (b:bool) (f : xreal -> xreal) : 
-  (forall x, 0%xr <= f x) => concave_incr f => concave_incr (fun x => b `|` f x).
+  concave_incr f => concave_incr (fun x => b `|` f x).
 proof.
-  move => hf; case b; first by trivial.
+  case b; first by trivial.
   move => hb hc.
   have ->: (fun (x : xreal) => false `|` f x) = (fun (x : xreal) => oo) by trivial.
   smt().
@@ -125,7 +125,7 @@ lemma concave_incr_if (b:bool) (f1 f2: xreal -> xreal) :
   concave_incr f1 => concave_incr f2 => concave_incr (fun x => if b then f1 x else f2 x).
 proof. by case b. qed.
 
-hint solve 2 concave_incr : (* concave_incr_cxr*) concave_incr_if.
+hint solve 2 concave_incr : concave_incr_cxr concave_incr_if.
 
 (* -------------------------------------------------------------------- *)
 
@@ -245,9 +245,9 @@ hint solve 1 convex_incr :
   convex_incrD convex_incrMr convex_incrMl.
 
 lemma convex_incr_cxr (b:bool) (f : xreal -> xreal) :
-  (forall x, 0%xr <= f x) => convex_incr f => convex (fun x => b `|` f x) /\ increasing (fun x => b `|` f x).
+  convex_incr f => convex (fun x => b `|` f x) /\ increasing (fun x => b `|` f x).
 proof.
-  move => hf [hc [hi [h0 hoo]]]; case b; first by trivial.
+  move => [hc [hi [h0 hoo]]]; case b; first by trivial.
   move => _.
   have ->: (fun (x : xreal) => false `|` f x) = (fun (x : xreal) => oo) by trivial.
   split; last by trivial.
@@ -262,7 +262,7 @@ lemma convex_incr_if (b:bool) (f1 f2: xreal -> xreal) :
   convex_incr f1 => convex_incr f2 => convex_incr (fun x => if b then f1 x else f2 x).
 proof. by case b. qed.
 
-hint solve 2 convex_incr : (* convex_incr_cxr *) convex_incr_if.
+hint solve 2 convex_incr : convex_incr_cxr convex_incr_if.
 
 (* -------------------------------------------------------------------- *)
 lemma trans_help P Q f : (P => Q) => (P `|` f) = oo \/ Q.

@@ -505,13 +505,17 @@ proof.
 qed.
 
 lemma to_pos_le x : x <= x%pos by smt().
-    
+
+lemma pos0 : 0%xr%pos = 0%xr by rewrite to_pos_pos.
+
 lemma ge0_pos x : 0%xr <= to_pos x.
 proof.
   case x => [x| |]; [
     case (x < 0%r) => hx; [rewrite /to_pos /= hx // | rewrite /to_pos /= hx /=; smt()]
     | done | done].
 qed.
+
+hint simplify pos0 , ge0_pos.
 
 lemma to_pos_real x : x%xr%pos = (pos (fun x => x) x)%xr by smt().
 
@@ -1366,10 +1370,7 @@ proof.
     apply xler_mul; [ by apply ge0_k1 | by smt() | | by smt()].
     smt().
   split.
-    apply (is_real_le _ (to_pos (fun x => k1%xr * k%xr))) => x /=.
-      split; first by apply ge0_pos.
-      move => _.
-      apply hle.
+    apply (is_real_le _ (to_pos (fun x => k1%xr * k%xr))) => x /=; first by apply hle.
     rewrite is_real_pos //.
   exists (k1 * k) => J hJ.
   apply (ler_trans (Bigreal.BRA.big predT<:'a> (fun (i : 'a) => `|to_real (to_pos s1) i| * k) J)).
@@ -1433,25 +1434,28 @@ proof.
   by split; exists J => //=.
 qed.
 
-lemma xsumD (f g : 'a -> xreal) : xsum ((to_pos f) + (to_pos g)) = xsum f + xsum g.
+lemma xsumD (f g : 'a -> xreal) :
+  (forall x, 0%xr <= f x) => (forall x, 0%xr <= g x) =>
+  xsum (f + g) = xsum f + xsum g.
 proof.
-  rewrite (xsum_pos f) (xsum_pos g) xlub_add; apply xle_antisym.
+  move => hf hg.  
+  rewrite xlub_add ; apply xle_antisym.
   + apply xlub_mono_dom => x //=.
     move => [J [uJ xs]].
     exists x => //=; rewrite imageP.
-    exists (big predT (to_pos f) J, big predT (to_pos g) J); rewrite prodP //= -big_split xs //=.
+    exists (big predT f J, big predT g J); rewrite prodP //= -big_split xs //=.
     simplify.
     by split; exists J => //=.
   + apply xlub_mono_dom => x //=.
     move=> /imageP [[a b] [/prodP [/imageP [I [uI ->]] /imageP [J [uJ ->]]] ->]].
     pose U := undup (I ++ J).
-    exists (big predT ((to_pos f) + (to_pos g)) U).
+    exists (big predT (f + g) U).
     split.
-    + exists U; split; [exact (undup_uniq _) | done].
-    + apply (xle_trans (big predT (to_pos f) U + big predT (to_pos g) U)); last by rewrite big_split.
+    + exists U; split; [exact (undup_uniq _) | done ].
+    + apply (xle_trans (big predT f U + big predT g U)); last by rewrite big_split.
       apply xler_add; apply big_sub_le => //=; move => *;
-      [ rewrite ge0_pos | rewrite mem_undup mem_cat; by left |
-      rewrite ge0_pos | rewrite mem_undup mem_cat; by right ].
+      [ by apply hf | by rewrite mem_undup mem_cat; by left |
+        by apply hg | by rewrite mem_undup mem_cat; by right ].
 qed.
 
 lemma summable_real_pos (f : 'a -> xreal) : summable (to_real f) => summable (to_real (to_pos f)).
@@ -1729,16 +1733,18 @@ proof.
   elim/last_ind s; first by rewrite BXA.big_nil xsum_0 => x /=.
   move => s x hind hs.
   rewrite BXA.big_rcons /= -hind; first by move => a b hb; rewrite hs mem_rcons /= hb.
-  rewrite -xsumD.
+  rewrite (xsum_pos (fun (x0 : 'a) => big predT<:'b> (F x0) s)).
+  rewrite (xsum_pos (fun (x0 : 'a) => F x0 x)).
+  rewrite -xsumD //.
   apply xsum_eq => a /=; rewrite BXA.big_rcons /=.
-  rewrite !to_pos_pos; [ by rewrite big_ge0 => b hb; rewrite hs mem_rcons /= hb | by rewrite hs mem_rcons | by trivial].
+  rewrite !to_pos_pos;
+    [ by rewrite big_ge0 => b hb; rewrite hs mem_rcons /= hb | by rewrite hs mem_rcons | by trivial].
 qed.
 
 lemma xsum_bool (f : bool -> xreal): xsum f = (f true)%pos + (f false)%pos.
 proof.
-  rewrite xsum_pos (xsum_fin [true; false]) //; 1,2: move => a ha.
-  by apply Bool.BoolFin.enumP.
-    by rewrite to_pos_instance ge0_pos.
+  rewrite xsum_pos (xsum_fin [true; false]) //.
+  by move => a ha; apply Bool.BoolFin.enumP.
   by rewrite BXA.big_consT BXA.big_seq1 !to_pos_instance.
 qed.
 

@@ -25,7 +25,7 @@ qed.
 lemma to_pos_le_to_pos x y : x <= y => x%pos <= y%pos.
 proof.
   move => hxy.
-  case (x < 0%xr) => hx; first by rewrite {1} /Rpbar.to_pos hx /= ge0_pos.
+  case (x < 0%xr) => hx; first by rewrite {1} /Rpbar.to_pos hx /=.
   have hy : ! y < 0%xr by smt().
   by rewrite /to_pos hx hy /= hxy.
 qed.
@@ -91,9 +91,11 @@ proof.
 qed.
 
 lemma EpD ['a] (d : 'a distr) (f1 f2 : 'a -> xreal) : 
-  Ep d (to_pos f1 + to_pos f2) = Ep d f1 + Ep d f2.
+  (forall x, 0%xr <= f1 x) => (forall x, 0%xr <= f2 x) =>
+  Ep d (f1 + f2) = Ep d f1 + Ep d f2.
 proof.
-  rewrite /Ep -xsumD.
+  move => hf1 hf2.
+  rewrite /Ep -xsumD /=; 1,2 : by move => a; apply pxmul_ge0; [by rewrite /= ge0_mass | by smt() ].
   apply xsum_eq => a /=.
   case (mass d a = 0%r) => hm; first by rewrite hm.
   rewrite /to_pos; by smt(ge0_mass).
@@ -123,7 +125,7 @@ proof.
     case (mu1 d x = 0%r) => hmu0; first by rewrite hmu0 /=.
     by move => _; apply hJ.
   + move => x _.
-    rewrite pxmul_ge0 /=; [ by apply ge0_mass | by apply ge0_pos].
+    rewrite pxmul_ge0 /= //; first by apply ge0_mass.
   apply BXA.eq_big; [by trivial | by move => i /=; rewrite massE].
 qed.
 
@@ -289,7 +291,7 @@ proof.
     move => /supportPn -> //=.
   apply (@xsum_oo _ _) => //=.
   exists x.
-  rewrite nbx /( **) //=.
+  rewrite nbx //=.
   by smt(ge0_mu). 
 qed.
 
