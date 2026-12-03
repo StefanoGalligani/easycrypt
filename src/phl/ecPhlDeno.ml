@@ -124,23 +124,25 @@ let t_ehoare_deno_r pre post tc =
   let ev = pr.pr_event in
   let ev = ss_inv_rebind ev m in
 
+  (* An ehoare judgement only bounds the expectation of the post by the
+     positive part of the pre: [E[post] <= pre%pos]. From [pre <= bd] we get
+     [pre%pos <= bd%pos], which is [bd] only when [0 <= bd]: hence the
+     non-negativity side-condition on the bound, for both forms. *)
   let concl_pr, ev, concl_nn =
     match pr.pr_kind with
     | PrProb ->
-      (* pre <= bd%xr, ev%xr <= post and the non-negativity of the real
-         bound (the coercion to xreal clamps negative reals to 0) *)
-      (f_xreal_le pre (f_r2xr bd), map_ss_inv1 f_b2xr ev, [f_real_le f_r0 bd])
+      (* pre <= bd%xr, ev%xr <= post and 0%r <= bd *)
+      (f_xreal_le pre (f_r2xr bd), map_ss_inv1 f_b2xr ev, f_real_le f_r0 bd)
     | PrExpect ->
-      (* pre <= bd and e <= post, both in xreal: xreal is non-negative,
-         hence no side-condition on the bound *)
-      (f_xreal_le pre bd, ev, [])
+      (* pre <= bd, e <= post and 0%xr <= bd, all in xreal *)
+      (f_xreal_le pre bd, ev, f_xreal_le (f_r2xr f_r0) bd)
   in
 
   (* forall m, ev%xr <= post   (resp. forall m, e <= post) *)
   let concl_po = map_ss_inv2 f_xreal_le ev post in
   let concl_po = f_forall_mems_ss_inv mpo concl_po in
 
-  FApi.xmutate1 tc `HlDeno ([concl_e; concl_pr; concl_po] @ concl_nn)
+  FApi.xmutate1 tc `HlDeno [concl_e; concl_pr; concl_po; concl_nn]
 
 (* -------------------------------------------------------------------- *)
 let cond_pre env prl prr pre =
@@ -293,18 +295,10 @@ let process_ehoare_deno info tc =
       (ehf_pr hf, ehf_po hf)
   in
 
-  (* On a probability goal, [t_ehoare_deno] emits the [0%r <= bd]
-     non-negativity goal last; try to close it automatically so trivially
-     non-negative bounds stay effort-free (a genuinely negative bound is left
-     as an unprovable goal). On an expectation goal there is no such goal
-     (the last goal is then [forall &hr, e <= post]) and nothing is tried. *)
-  let t_close_nn =
-    match destr_ehoare_deno_goal (FApi.tc1_goal tc) with
-    | Some (f, _) when is_pr f -> FApi.t_last (FApi.t_try t_trivial)
-    | _ -> (fun tc -> tc)
-  in
-
-  t_close_nn
+  (* [t_ehoare_deno] emits the non-negativity goal on the bound last: try to
+     close it automatically, so that trivially non-negative bounds stay
+     effort-free (a genuinely negative bound is left as an unprovable goal). *)
+  FApi.t_last (FApi.t_try t_trivial)
     (FApi.t_first (EcLowGoal.Apply.t_apply_bwd_hi ~dpe:true pt) (t_ehoare_deno pre post tc))
 
 

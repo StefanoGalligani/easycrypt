@@ -278,63 +278,6 @@ qed.
 
 (* -------------------------------------------------------------- *)
 
-op (`|`) (b:bool) (x : xreal) = 
-   if b then x else oo.
-
-lemma cxr_true (x:xreal) : true `|` x = x
-by [].
-hint simplify cxr_true.
-
-lemma cxrA (b1 b2 : bool) (f : xreal) : b1 `|` (b2 `|` f) = (b1 /\ b2) `|` f.
-proof. rewrite /(`|`) /#. qed.
-hint simplify cxrA.
-
-lemma xle_cxr_r b (f1 f2 : xreal) : (b => f1 <= f2) => f1 <= (b `|` f2).
-proof. by rewrite /(`|`); case:b. qed.
-
-lemma xle_cxr_l b (f1 f2 : xreal) : b => f1 <= f2 => (b `|` f1) <= f2.
-proof. move=> />. qed.
-
-lemma xle_cxr b1 b2 (f1 f2 : xreal): 
-  (b2 => (b1 /\ f1 <= f2)) => 
-  (b1 `|` f1) <= (b2 `|` f2).
-proof. move=> h; apply xle_cxr_r => /h />. qed.
-
-lemma xle_cxr_b b1 b2 f : 
-   (b1 => b2) =>
-   b2 `|` f <= b1 `|` f.
-proof. move=> h; apply xle_cxr_r => /h />. qed.
-
-lemma xle_cxr_f b (f1 f2 : xreal) : 
-   (b => f1 <= f2) =>
-   b `|` f1 <= b `|` f2.
-   proof. by move=> h;apply xle_cxr => />. qed.
-
-lemma if_cxr (b b1 b2:bool) (f1 f2: xreal) : 
-  (if b then (b1 `|` f1) else (b2 `|` f2)) = 
-  (if b then b1 else b2) `|` if b then f1 else f2.
-proof. smt(). qed.
-
-lemma if_cxr_l (b b1:bool) (f1 f2: xreal) : 
-  (if b then (b1 `|` f1) else f2) = 
-  (b => b1) `|` if b then f1 else f2
-by smt().
-
-lemma if_cxr_r (b b2:bool) (f1 f2: xreal) : 
-  (if b then f1 else (b2 `|` f2) ) = 
-  (!b => b2) `|` if b then f1 else f2
-by smt().
-
-lemma cxrDl b (f1 f2:xreal) : Noo < f2 => b `|` f1 + f2 = b `|` (f1 + f2).
-proof. by rewrite /(`|`); case: b; [by trivial | by smt()]. qed.
-
-lemma cxrDr b (f1 f2:xreal) : Noo < f1 => f1 + (b `|` f2)  = b `|` (f1 + f2).
-proof. by rewrite /(`|`); case: b; [by trivial | by smt()]. qed.
-hint simplify cxrDl, cxrDr.
-(* FIXME: be able to add this 
- if_cxr, if_cxr_l, if_cxr_r.
-*)
-
 lemma Ep_cxr (d:'a distr) (b:'a -> bool) (f:'a -> xreal) : 
   Ep d (fun x => b x `|` f x) = 
   (forall x, x \in d => b x) `|` Ep d f. 

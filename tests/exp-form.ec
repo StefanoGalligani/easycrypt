@@ -2,7 +2,7 @@
      Exp[f(args) @ &m : e]   with e : xreal, of type xreal
    semantically the expectation `Ep d (fun m => e)` of `e` over the output
    distribution `d` of `f`. *)
-require import AllCore Distr DInterval Xreal.
+require import AllCore Distr DInterval Xreal Expectation.
 
 module M = { proc f(x : int) : int = { var r; r <$ [0..x]; return r; } }.
 

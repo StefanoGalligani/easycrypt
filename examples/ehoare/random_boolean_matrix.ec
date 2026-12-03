@@ -1,7 +1,7 @@
 (* -------------------------------------------------------------------- *)
 require import AllCore Array Real RealExp List.
 (*---*) import RField.
-require import Distr DBool Xreal.
+require import Distr DBool Xreal Expectation.
 (*---*) import Biased.
 require import StdOrder.
 (*---*) import RealOrder.

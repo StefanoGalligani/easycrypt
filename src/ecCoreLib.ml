@@ -145,42 +145,30 @@ module CI_Xreal = struct
   let _Distr   = fun x -> EcPath.pqname p_Distr x
   let mk_Distr = _Distr
   
-  let i_Expectation  = "Expectation"
-  let p_Expectation  = EcPath.pqname p_top i_Expectation
-  let _Expectation   = fun x -> EcPath.pqname p_Expectation x
-  let mk_Expectation = _Expectation
-  
   let i_ConcaveConvex  = "ConcaveConvex"
   let p_ConcaveConvex  = EcPath.pqname p_top i_ConcaveConvex
   let _ConcaveConvex   = fun x -> EcPath.pqname p_ConcaveConvex x
   let mk_ConcaveConvex = _ConcaveConvex
 
-  let p_Rp     = _Xreal "Rp"
-  let mk_Rp    = fun x -> EcPath.pqname p_Rp x
-
   let p_Rpbar  = _Xreal "Rpbar"
   let mk_Rpbar = fun x -> EcPath.pqname p_Rpbar x
 
-  let p_realp   = mk_Rp "realp"
-  let p_of_real = mk_Rp "of_reald"
-
   let p_xreal   = mk_Rpbar "xreal"
-  let p_rp      = mk_Rpbar "rp"
+  let p_xr      = mk_Rpbar "xr"
   let p_inf     = mk_Rpbar "oo"
   let p_xadd    = mk_Rpbar "xadd"
   let p_xmul    = mk_Rpbar "xmul"
-  let p_xsmul   = mk_Rpbar "(**)"
 
   let p_is_inf  = mk_Rpbar "is_inf"
   let p_is_real = mk_Rpbar "is_real"
 
   let p_xle     = mk_Rpbar "xle"
-  let p_interp_form = mk_Expectation "`|`"
+  let p_interp_form = mk_Xreal "`|`"
   let p_Ep      = mk_Distr "Ep"
   let p_concave_incr = mk_ConcaveConvex "concave_incr"
 
-  let p_xle_cxr_l = mk_Expectation "xle_cxr_l"
-  let p_xle_cxr_r = mk_Expectation "xle_cxr_r"
+  let p_xle_cxr_l = mk_Xreal "xle_cxr_l"
+  let p_xle_cxr_r = mk_Xreal "xle_cxr_r"
 
 
 end

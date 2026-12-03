@@ -75,8 +75,6 @@ val f_interp_ehoare_form : form -> form -> form
 val f_Ep : EcTypes.ty -> form -> form -> form
 val f_concave_incr : form -> form
 
-val f_rp2xr : form -> form
-val f_r2rp  : form -> form
 val f_r2xr  : form -> form
 val f_b2r   : form -> form
 val f_b2xr  : form -> form

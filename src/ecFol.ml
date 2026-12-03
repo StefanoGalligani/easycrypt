@@ -136,12 +136,10 @@ let f_Ep ty d f = f_app (fop_Ep ty) [d; f] txreal
 let fop_concave_incr = f_op CI.CI_Xreal.p_concave_incr [] (tfun (tfun txreal txreal) tbool)
 let f_concave_incr f = f_app fop_concave_incr [f] tbool
 
-let f_op_rp2xr = f_op CI.CI_Xreal.p_rp [] (tfun trealp txreal)
-let f_op_of_real  = f_op CI.CI_Xreal.p_of_real [] (tfun treal trealp)
+(* [xr : real -> xreal], the embedding of the reals into xreal *)
+let f_op_r2xr = f_op CI.CI_Xreal.p_xr [] (tfun treal txreal)
 
-let f_rp2xr f = f_app f_op_rp2xr [f] txreal
-let f_r2rp  f = f_app f_op_of_real [f] trealp
-let f_r2xr  f = f_rp2xr (f_r2rp f)
+let f_r2xr  f = f_app f_op_r2xr [f] txreal
 let f_b2r   b = f_if b f_r1 f_r0
 let f_b2xr  b = f_r2xr (f_b2r b)
 

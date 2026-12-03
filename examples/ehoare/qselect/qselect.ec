@@ -1,6 +1,6 @@
 require import AllCore Distr List DInterval StdOrder.
 require import Array.
-require import Xreal.
+require import Xreal Expectation ConcaveConvex.
 import StdBigop.Bigreal.
 import StdBigop.Bigint.
 

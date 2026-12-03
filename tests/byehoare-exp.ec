@@ -9,7 +9,7 @@
    non-negativity side-condition `0%r <= bd`: xreal is non-negative. When no
    pre/post is given, the default pre is `bd` (with the same substitution) and
    the default post is `e` itself. *)
-require import AllCore Distr DBool DInterval Xreal.
+require import AllCore Distr DBool DInterval Xreal Expectation.
 
 module M = {
   proc coin() : bool = { var b; b <$ {0,1}; return b; }
@@ -35,9 +35,10 @@ byehoare coin_exp.
 (* remaining goals:
      (1%r / 2%r)%xr <= (1%r / 2%r)%xr
      forall &hr, res{hr}%xr <= res{hr}%xr
-   (no `0%r <= bd` goal) *)
+     0%xr <= (1%r / 2%r)%xr   (non-negativity of the bound) *)
 + done.
 + done.
++ smt().
 qed.
 
 (* ---- explicit `(_ : pre ==> post)` cut --------------------------------- *)

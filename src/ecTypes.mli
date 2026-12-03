@@ -49,7 +49,6 @@ val toption : ty -> ty
 val tcpred  : ty -> ty
 val toarrow : ty list -> ty -> ty
 
-val trealp : ty
 val txreal : ty
 
 exception TyDestrError of string

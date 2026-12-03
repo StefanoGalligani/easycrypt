@@ -1,6 +1,6 @@
 require import AllCore List StdOrder Distr Real Int RealExp.
 (*---*) import RealOrder.
-require import Xreal RealSeries.
+require import Xreal Expectation RealSeries.
 (*---*) import StdBigop.Bigreal.
 
 type r.
