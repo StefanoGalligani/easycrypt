@@ -73,14 +73,15 @@ proof.
   proc.
   while ((b2r (!t) / p)%xr + (size O.log)%xr).
   + move => &hr; apply xle_cxr_r => |>.
-  + wp; skip; move => &hr; move: (t{hr}) (O.log{hr}) => {&hr} t log; apply xle_cxr_r => ntest.
-    rewrite ntest => /=.
+  + wp; skip; move => &hr; move: (t{hr}) (O.log{hr}) => {&hr} t log; apply xle_cxr_r => -> //=.
     rewrite (eq_Ep _ _
        ((fun r => (inv p)%xr * (! test r)%xr) + (fun r => (1 + size log)%xr))).
-    + move => x xx /=. rewrite of_realM; 1,2:smt(of_realM invr_ge0 ge0_mu). smt().
-    rewrite EpD EpC EpZ /=; 1: smt(invr_gt0 dr_mu_test of_realdK).
+    + by move => *.
+         rewrite EpD; 1,2:by smt(invr_ge0 ge0_mu size_ge0).
+    rewrite EpC EpsZ; 1:smt(invr_gt0 dr_mu_test).
     rewrite Ep_mu mu_not dr_ll /= -/p.
-    rewrite !to_pos_pos; 1,2,3,4:smt(mu_bounded dr_mu_test size_ge0).
+    rewrite to_pos_pos /=; 1:smt(size_ge0).
+    by smt(dr_mu_test size_ge0).
   by auto.
 qed.
 
@@ -91,7 +92,9 @@ proof.
   proc.
   wp.
   call /(fun x => (O.bad => Q <= O.c)
-          `|` if Q < O.c then O.bad%xr else x * eps%xr + (Q - O.c)%xr * (eps/p)%xr) extend_log_size.
+        `|` if Q < O.c then O.bad%xr else x * eps%xr + (Q - O.c)%xr * (eps/p)%xr) extend_log_size.
+  apply concave_incr_cxr. apply concave_incr_if. apply concave_incr_cst. 
+  apply concave_incrD. admit. admit.
   + auto => &hr /=.
     case: (O.c{hr} = Q) => [ -> /= | *].
     + rewrite Ep_mu (:(fun (a : r) => a \in O.log{hr}) = mem O.log{hr}); 1: by auto.

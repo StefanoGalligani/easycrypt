@@ -216,29 +216,29 @@ proof.
         if p = pos_ then c%xr
         else if p < pos_ then c%xr + (4 * (hi_ - (p+1)))%xr
         else  c%xr + (4 * ((p-1) - lo_))%xr)
-       t_ lo_ hi_).
+        t_ lo_ hi_).
     + by move=> &hr /=; apply xle_cxr_r => /> *; smt(uniq_on_sub).
     skip => &hr /=; apply xle_cxr => />.
     move: (pos{hr}) (lo{hr}) (hi{hr}) (t{hr}) (c{hr}) => {&hr lo_ hi_ pos_} pos lo hi t c *.
     split; 1: smt().
     rewrite Ep_cxr; apply xle_cxr_l; 1: by move=> x /supp_dinter /= /#.
     rewrite -(eq_Ep _ (
-         (fun (p0 : int) =>
+         to_pos (fun (p0 : int) =>
             if p0 = pos then 0%xr
             else if p0 < pos then (4 * (hi - (p0 + 1)))%xr
                  else (4 * (p0 - 1 - lo))%xr)
-          + (fun (_:int) => (c + (hi - lo))%xr))).
+          + to_pos (fun (_:int) => (c + (hi - lo))%xr))).
     + by move=> p /supp_dinter hp /=; case: (p = pos) => //#.
-    rewrite EpD EpC dinter_ll 1:/# /=.
-    have -> : (c%rp + (4 * (hi - lo))%rp)%xr = (3 * (hi - lo))%xr + (c + (hi - lo))%xr.
-    + by rewrite /= -!of_realD /#.
+    rewrite EpD // -!Ep_pos  EpC dinter_ll 1:/# /=.
+    have -> : (c%r + (4 * (hi - lo))%r)%xr = (3 * (hi - lo))%xr + (c + (hi - lo))%xr%pos.
+    + rewrite to_pos_pos /= /#.
     apply xler_addr.
     rewrite Ep_dinterval (: lo <= hi) 1:/# /=.
     rewrite (BXA.big_cat_int pos) 1:// 1:/#.
     rewrite (BXA.eq_big_int lo pos _ (fun p => (4 * ((hi - 1) - p))%xr)) 1:/#.
-    rewrite bigiXI 1:/# BXA.big_ltn 1:/#.
+    rewrite bigiXI BXA.big_ltn 1:/#.
     rewrite (BXA.eq_big_int (pos + 1) (hi + 1) _ (fun p => (4 * (p - (1 + lo)))%xr)) 1:/#.
-    rewrite bigiXI 1:/# /=.
+    rewrite bigiXI /=.
     rewrite -!BIA.mulr_sumr BIA.big_split bigi_constz 1://.
     rewrite BIA.big_split bigi_constz 1:/#.
     have /= <- := BIA.sumrN<:int> predT (fun x => x).
@@ -251,15 +251,6 @@ proof.
     have -> : 4 * sumid (pos + 1)(hi + 1) = 2 * (2 * sumid (pos + 1)(hi + 1)) by ring.
     rewrite sumidE_rm 1:/#.
     apply RealOrder.ler_pdivr_mulr; 1: smt().
-    rewrite !to_pos_pos 3,4:/#.
-    + rewrite le_fromint.
-      pose h1 := hi + 1; pose p1 := pos + 1. pose lo1 := 1+ lo.
-      by apply IntOrder.mulr_ge0 => /#.
-    + rewrite le_fromint.
-      pose h1 := hi + 1; pose p1 := pos + 1. pose lo1 := 1+ lo.
-      have -> : 2 * ((h1 - p1) * (h1 + p1 - 1)) + 4 * ((- lo1) * (h1 - p1)) = 
-                (h1 - p1) * (2 * (h1 + p1 - 1) - 4 * lo1) by ring. 
-      by apply IntOrder.mulr_ge0 => /#.
     rewrite -!fromintD -!fromintM le_fromint -subz_ge0 /=.
     pose i := pos - lo; pose j := hi - pos; pose k := (_ - _)%Int.
     have -> : k = (i - j) ^ 2 + 5 * i + 5 * j by rewrite /k /i /j; ring.
