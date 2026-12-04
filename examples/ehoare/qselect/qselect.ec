@@ -172,7 +172,7 @@ proof.
     + by move=> p /supp_dinter hp; rewrite sindex_sindex_inv.
     move=> _; split.
     + move=> p /supp_dinter hp.
-      by rewrite !dinter1E hp /=; smt(sindex_inv_in).
+      by rewrite !dinter1E hp /= sindex_inv_in //.
     move=> _ p /supp_dinter hp; split. 
     + by apply/supp_dinter; smt(sindex_in).
     by move=> _; rewrite sindex_inv_sindex //; smt(sindex_in).
@@ -217,7 +217,9 @@ proof.
         else if p < pos_ then c%xr + (4 * (hi_ - (p+1)))%xr
         else  c%xr + (4 * ((p-1) - lo_))%xr)
         t_ lo_ hi_).
-    + by move=> &hr /=; apply xle_cxr_r => /> *; smt(uniq_on_sub).
+    + move=> &hr /=; apply xle_cxr_r => /> *.
+        case (p{hr} = pos{hr}) => hp1; first by apply xle_cxr_l; smt(uniq_on_sub).
+        case (p{hr} < pos{hr}) => hp2; by apply xle_cxr_l; smt(uniq_on_sub).
     skip => &hr /=; apply xle_cxr => />.
     move: (pos{hr}) (lo{hr}) (hi{hr}) (t{hr}) (c{hr}) => {&hr lo_ hi_ pos_} pos lo hi t c *.
     split; 1: smt().
@@ -228,7 +230,9 @@ proof.
             else if p0 < pos then (4 * (hi - (p0 + 1)))%xr
                  else (4 * (p0 - 1 - lo))%xr)
           + to_pos (fun (_:int) => (c + (hi - lo))%xr))).
-    + by move=> p /supp_dinter hp /=; case: (p = pos) => //#.
+    + move=> p /supp_dinter hp /=.
+        case: (p = pos) => hp1 // /=; first by smt().
+        case: (p < pos) => hp2 // /=; by rewrite !to_pos_pos /=; smt().
     rewrite EpD // -!Ep_pos  EpC dinter_ll 1:/# /=.
     have -> : (c%r + (4 * (hi - lo))%r)%xr = (3 * (hi - lo))%xr + (c + (hi - lo))%xr%pos.
     + rewrite to_pos_pos /= /#.

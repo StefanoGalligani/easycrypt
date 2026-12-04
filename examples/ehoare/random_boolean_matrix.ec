@@ -82,13 +82,21 @@ lemma row_eq_upto_unrelated_set (i m x : int) (v : bool) (a1 a2 : bool array):
      i * m <= x < size a1
   => (row_eq_upto i m a1 a2 <=> row_eq_upto i m a1.[x <- v] a2).
 proof.
+have hx : i * m <= x => forall (i' j' : int), 0 <= i' < i => 0 <= j' < m => !(i' * m + j' = x).
+  move => him i' j' *.
+  apply contraT => *.
+  have h : i' * m + j' = x by smt().
+  move : him.
+  rewrite -h /= IntOrder.ltr_geF //.
+  apply (IntOrder.ltr_le_trans ((i' + 1) * m)); first by smt().
+  by apply IntOrder.ler_wpmul2r; smt().
 move => ? @/row_eq_upto; split.
 - move=> ? i' j' ??.
   rewrite get_set 1:/#.
-  have -> /=: !(i' * m + j' = x) by smt().
   by smt().
 - move=> ? i' j' ??.
-  by rewrite (_: a1.[_] = a1.[x <- v].[i' * m + j']) 1:get_set /#.
+  rewrite (_: a1.[_] = a1.[x <- v].[i' * m + j']) 1:get_set; 1,3: smt().
+  by smt().
 qed.
 
 lemma cell_eq_upto_unrelated_set (i j m x : int) (v : bool) (a1 a2 : bool array) :
@@ -128,8 +136,7 @@ while ((0 <= i <= n
   apply xle_cxr_r => ?.
   have ->: n{hr} - i{hr} = 0 by smt().
   rewrite Ring.IntID.mul0r Ring.IntID.oppr0 rpow0 mul1m_simpl.
-  apply xle_rle; split => *; 1: by smt().
-  exact le_b2r.
+  apply xle_rle; exact le_b2r.
 (* {cond /\ inv | inv_f} c {inv | inv_f} *)
 + wp.
   while (( 0 <= i < n
@@ -153,34 +160,37 @@ while ((0 <= i <= n
     have -> /=: 0 <= j{hr} + 1 <= m{hr} by smt().
     rewrite !size_set !Hsize /=.
     have -> /=: n{hr} * m{hr} = size a0 by smt().
-    rewrite !to_pos_pos 1,2,3,4,5:#smt:(rpow_gt0 b2r_ge0).
+    rewrite !to_pos_pos /=; 1,2: smt(mulr_ge0 rpow_ge0).
+    have Hsizele : i{hr} * m{hr} + j{hr} < size a{hr}.
+      apply (IntOrder.ltr_le_trans ((n{hr} - 1) * m{hr} + m{hr})); last by smt().
+      apply (IntOrder.ltr_le_trans (i{hr} * m{hr} + m{hr})); [by smt() | by apply/lez_add2r/IntOrder.ler_wpmul2r; smt()].
     rewrite !cell_eq_upto_split 1,2:/# !get_set //=.
     - split; 1: by smt().
       move=> ?.
-      by apply (IntOrder.ltr_le_trans ((n{hr} - 1) * m{hr} + m{hr})) => /#.
+      exact Hsizele.
     - split; 1: by smt().
       move=> ?.
-      by apply (IntOrder.ltr_le_trans ((n{hr} - 1) * m{hr} + m{hr})) => /#.
+      exact Hsizele.
     case (a0.[i{hr} * m{hr} + j{hr}]) => Hcase /=.
     + rewrite -row_eq_upto_unrelated_set.
       - split; 1: by smt().
         move=> ?.
-        by apply (IntOrder.ltr_le_trans ((n{hr} - 1) * m{hr} + m{hr})) => /#.
+        exact : Hsizele.
       rewrite -cell_eq_upto_unrelated_set.
       - do! split; 1,2,3: by smt().
         move=> ?.
-        by apply (IntOrder.ltr_le_trans ((n{hr} - 1) * m{hr} + m{hr})) => /#.
+        exact : Hsizele.
       rewrite -{2}(rpow1 2%r) // -rpowN // -mulrA.
       rewrite (mulrC (b2r _) (2%r ^ - 1%r)).
       by rewrite mulrA -rpowD // /#.
     + rewrite /= -row_eq_upto_unrelated_set.
       - split; 1: by smt().
         move=> ?.
-        by apply (IntOrder.ltr_le_trans ((n{hr} - 1) * m{hr} + m{hr})) => /#.
+        exact : Hsizele.
       rewrite -cell_eq_upto_unrelated_set.
       - do! split; 1,2,3: by smt().
         move=> ?.
-        by apply (IntOrder.ltr_le_trans ((n{hr} - 1) * m{hr} + m{hr})) => /#.
+        exact : Hsizele.
       rewrite -{2}(rpow1 2%r) // -rpowN // -mulrA.
       rewrite (mulrC (b2r _) (2%r ^ - 1%r)).
       by rewrite mulrA -rpowD // /#.

@@ -1,4 +1,4 @@
-require import AllCore List StdOrder Distr Real Int RealExp.
+require import AllCore List StdOrder Distr Real Int RealExp ConcaveConvex.
 (*---*) import RealOrder.
 require import Xreal Expectation RealSeries.
 (*---*) import StdBigop.Bigreal.
@@ -94,19 +94,17 @@ proof.
   call /(fun x => (O.bad => Q <= O.c)
         `|` if Q < O.c then O.bad%xr else x * eps%xr + (Q - O.c)%xr * (eps/p)%xr) extend_log_size.
   apply concave_incr_cxr. apply concave_incr_if. apply concave_incr_cst. 
-  apply concave_incrD. admit. admit.
+  apply concave_incrD. apply concave_incrMr. apply eps_ge0. apply concave_incr_id. apply concave_incr_cst.
   + auto => &hr /=.
     case: (O.c{hr} = Q) => [ -> /= | *].
     + rewrite Ep_mu (:(fun (a : r) => a \in O.log{hr}) = mem O.log{hr}); 1: by auto.
-      rewrite -of_realM /= 1:le_fromint 1:size_ge0 1:eps_ge0.
-      rewrite /(%pos) (: 0%r <= _) /=.
-      + by apply: mulr_ge0; [exact/le_fromint/size_ge0 | exact: eps_ge0].
+      simplify.
       exact/mu_mem_le_mu1/dr_mu1.
     case: (Q < O.c{hr}); by smt().
   auto => &hr /=; apply xle_cxr => *; split; 1:smt().
   have -> /=: (Q < O.c{hr} + 1) = (Q <= O.c{hr}) by smt().
   case (Q <= O.c{hr}); 1:smt().
-  by smt(of_realM of_realD dr_mu_test).
+  by smt(dr_mu_test).
 qed.
 
 lemma pr_bad &m (A<:Adv{-O}) : Pr[Main(A).main() @ &m : O.bad] <= eps * Q%r * (inv p).
@@ -116,9 +114,11 @@ lemma pr_bad &m (A<:Adv{-O}) : Pr[Main(A).main() @ &m : O.bad] <= eps * Q%r * (i
     + proc ((O.bad => Q <= O.c)`|` if Q <= O.c then O.bad%xr else (size O.log)%xr * eps%xr + (Q - O.c)%xr * (eps/p)%xr).
       + move => &hr; apply xle_cxr => *; split; 1:smt(). by auto.
       + move => &hr; apply xle_cxr_r => *.
-        by case: (O.bad{hr}) => [ /# |*]; smt(xle0x).
+        case: (O.bad{hr}) => [ /# |*]; case (Q <= O.c{hr}) => [/# | *].
+        apply addr_ge0; [by apply mulr_ge0; smt(size_ge0 eps_ge0) | apply mulr_ge0; first by smt()].
+        apply divr_ge0; [by apply eps_ge0 | by smt(dr_mu_test)].
       by apply o_bad.
-    by wp; auto; move => *; case (Q <= 0); smt(xle0x).
+    wp; auto; move => *; case (Q <= 0); smt(Q_nneg).
   + auto.
   + auto.
   by smt(eps_ge0 Q_nneg dr_mu_test).
