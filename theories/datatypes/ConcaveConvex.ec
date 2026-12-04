@@ -64,6 +64,20 @@ proof.
   rewrite /increasing => h1 h2; smt(xle_trans xler_add).
 qed.
 
+lemma increasingCr f c :
+  increasing f => 0%xr <= c => increasing (fun x => f x * c).
+proof.
+  rewrite /increasing => hf hc x y hxy.
+  apply xler_mulr; [ by apply hc | by apply/hf/hxy].
+qed.
+
+lemma increasingCl f c :
+  increasing f => 0%xr <= c => increasing (fun x => c * f x).
+proof.
+  rewrite /increasing => hf hc x y hxy.
+  apply xler_mull; [ by apply hc | by apply/hf/hxy].
+qed.
+
 lemma increasingM f1 f2 :
   (forall x, 0%xr <= f1 x) => (forall x, 0%xr <= f2 x) =>
   increasing f1 => increasing f2 => increasing (f1 * f2).
@@ -93,17 +107,15 @@ proof.
 qed.
 
 lemma concave_incrMr f c : 
-  0%xr <= c => (forall x, 0%xr <= f x) => concave_incr f => concave_incr (fun x => f x * c).
+  0%xr <= c => concave_incr f => concave_incr (fun x => f x * c).
 proof.
-  move=> hc0 hf [hc hi]; split; [apply concaveMr | apply increasingM] => //.
-  apply increasing_cst.
+  move=> hc0 [hc hi]; split; [by apply concaveMr | by apply increasingCr].
 qed.
 
 lemma concave_incrMl f c : 
-  0%xr <= c => (forall x, 0%xr <= f x) => concave_incr f => concave_incr (fun x => c * f x).
+  0%xr <= c => concave_incr f => concave_incr (fun x => c * f x).
 proof.
-  move=> hc0 hf [hc hi]; split; [apply concaveMl | apply increasingM] => //.
-  apply increasing_cst.
+  move=> hc0 [hc hi]; split; [by apply concaveMl | by apply increasingCl].
 qed.
 
 hint solve 0 concave_incr : 
@@ -152,22 +164,24 @@ proof.
 qed.
 
 lemma convexMr f c : 
-  (forall x, 0%xr <= f x) => 0%xr <= c =>
+  0%xr <= c => is_real c =>
   convex f => convex (fun x => f x * c).
 proof.
-  move => hf hc.
+  move => hc hrc.
   rewrite /convex => h t ht x y.
-  rewrite !mulmA -xmulmDl; [by apply pxmul_ge0; smt() | by apply pxmul_ge0; smt() |].
-  apply/xler_mulr/h/ht/hc.
+  rewrite !mulmA -(to_real_is_real c) //.
+  rewrite -mulmDl //; [ by smt() | by rewrite xler_mulr //; [by smt() | by apply h]].
 qed.
 
 lemma convexMl f c : 
-  (forall x, 0%xr <= f x) => 0%xr <= c =>
+  0%xr <= c => is_real c =>
   convex f => convex (fun x => c * f x).
 proof.
-  move => hf hc.
+  move => hc hrc.
   rewrite /convex => h t ht x y.
-  rewrite !(mulmC c); apply convexMr; [by apply hf | by apply hc | by apply h | by apply ht].
+  rewrite !mulmA -(to_real_is_real c) //.
+  rewrite (mulmC t%xr (to_real c)%xr) (mulmC (1%r - t)%xr (to_real c)%xr) -!mulmA.
+  rewrite -mulmDr //; [ by smt() | by rewrite xler_mull //; [by smt() | by apply h]].
 qed.
 
 hint solve 0 convex : convex_cst convex_id convexD convexMr convexMl.
@@ -213,14 +227,21 @@ proof.
   by rewrite o2; first  by move => r; rewrite -(h r) f10.
 qed.
 
+lemma mulm_le0_ge0 (x y : xreal) : x <= 0%xr => 0%xr <= y => x * y <= 0%xr.
+proof.
+  case (x) => [r /= hr |  | _ ]; [ | by trivial | by smt() ].
+  case (y) => [t /= ht | _ |  ]; [ | by smt() | by trivial ].
+  by apply RealOrder.mulr_le0_ge0.
+qed.
+
 lemma convex_incrMr f c : 
-  (forall x, 0%xr <= f x) => 0%xr <= c =>
+  0%xr <= c => is_real c =>
   convex_incr f => convex_incr (fun x => f x * c).
 proof.
-  move=> hf hc0 [hc [hi [hz h]]].
+  move=> hc0 hrc [hc [hi [hz h]]].
   split; first by apply convexMr.
-  split; first apply increasingM; 1, 2, 3 : by trivial. apply increasing_cst.
-  split; first by have ->: f 0%xr = 0%xr by apply xle_antisym; [ by apply hz | by apply hf ].
+  split; first by apply increasingCr; [by apply hi | by trivial].
+  split; first by apply mulm_le0_ge0.
   move => hoo.
   case (c = 0%xr) => [| hc_0]; first by trivial.
   rewrite h //; move => r.
@@ -229,10 +250,10 @@ proof.
 qed.
 
 lemma convex_incrMl f c : 
-  (forall x, 0%xr <= f x) => 0%xr <= c =>
+  0%xr <= c => is_real c =>
   convex_incr f => convex_incr (fun x => c * f x).
 proof.
-  move=> hf hc0 [hc [hi [hz h]]].
+  move=> hc0 hrc [hc [hi [hz h]]].
   have ->: (fun (x : xreal) => c * f x) = (fun (x : xreal) => f x * c).
     by apply fun_ext => x; apply mulmC.
   by apply convex_incrMr.
